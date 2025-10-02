@@ -5,13 +5,13 @@
 ### 1. Branch Kontrolü
 ```bash
 # Ana repo'nuzda öğrenci branch'lerini listele
-git branch -a | grep ogrenci
+git branch -a | grep "\-cicd"
 
 # Uzak branch'leri güncelle
 git fetch --all
 
-# Öğrenci branch'ini incele
-git checkout ogrenci-[NUMARA]-cicd
+# Öğrenci branch'ini incele (örnek)
+git checkout mehmet-ali-cicd
 ```
 
 ### 2. Dosya Varlık Kontrolü
@@ -88,7 +88,7 @@ GitHub → Actions sekmesi → öğrenci branch'i
 ### Öğrenci Branch'ini Test Etme
 ```bash
 # Branch'e geç
-git checkout ogrenci-[NUMARA]-cicd
+git checkout öğrenci-ismi-[NUMARA]-cicd
 
 # Docker build test
 docker build -t test-student-[NUMARA] .
@@ -164,7 +164,7 @@ Ek çalışma öneriliyor."
 ### Sınıf Başarı Analizi
 ```bash
 # Tüm öğrenci branch'lerini listele
-git for-each-ref --format="%(refname:short)" refs/remotes/origin/ogrenci-*
+git for-each-ref --format="%(refname:short)" refs/remotes/origin/öğrenci-ismi-*
 
 # GitHub Actions başarı oranları
 # GitHub web interface'den toplu kontrol

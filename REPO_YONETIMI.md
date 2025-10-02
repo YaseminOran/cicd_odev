@@ -36,7 +36,7 @@ git clone https://github.com/[KULLANICI_ADI]/[REPO_ADI].git
 ```bash
 # Yeni branch'leri görmek için
 git fetch --all
-git branch -r | grep ogrenci
+git branch -r | grep öğrenci-ismi
 
 # Veya GitHub web interface:
 # Code → Branches sekmesi
@@ -49,13 +49,13 @@ git branch -r | grep ogrenci
 # Her öğrenci için ayrı PR göreceksiniz
 
 # Terminal'den:
-gh pr list --state all | grep ogrenci
+gh pr list --state all | grep öğrenci-ismi
 ```
 
 ### 3. CI/CD Sonuçlarını Toplu Görme
 ```bash
 # GitHub → Actions sekmesi
-# Filter: branch:ogrenci-*
+# Filter: branch:öğrenci-ismi-*
 # Her öğrencinin workflow sonuçlarını görebilirsiniz
 ```
 
@@ -68,7 +68,7 @@ gh pr list --state all | grep ogrenci
 
 echo "🎓 Öğrenci Ödevleri Kontrol Başlıyor..."
 
-for branch in $(git branch -r | grep ogrenci | sed 's/origin\///'); do
+for branch in $(git branch -r | grep "\-cicd" | sed 's/origin\///'); do
     echo "===================="
     echo "📝 Branch: $branch"
     
@@ -105,7 +105,7 @@ echo "🎯 Kontrol tamamlandı!"
 ```bash
 # GitHub CLI kurulu ise:
 gh pr list --state all --json number,title,author,headRefName | \
-jq '.[] | select(.headRefName | startswith("ogrenci")) | {number, title, author: .author.login, branch: .headRefName}'
+jq '.[] | select(.headRefName | startswith("öğrenci-ismi")) | {number, title, author: .author.login, branch: .headRefName}'
 ```
 
 ### 3. Actions Sonuçlarını API ile Alma
@@ -114,7 +114,7 @@ jq '.[] | select(.headRefName | startswith("ogrenci")) | {number, title, author:
 curl -H "Authorization: token YOUR_TOKEN" \
      -H "Accept: application/vnd.github.v3+json" \
      https://api.github.com/repos/OWNER/REPO/actions/runs | \
-jq '.workflow_runs[] | select(.head_branch | startswith("ogrenci")) | {branch: .head_branch, status: .status, conclusion: .conclusion}'
+jq '.workflow_runs[] | select(.head_branch | startswith("öğrenci-ismi")) | {branch: .head_branch, status: .status, conclusion: .conclusion}'
 ```
 
 ## 🧹 Ödev Sonrası Temizlik
@@ -122,7 +122,7 @@ jq '.workflow_runs[] | select(.head_branch | startswith("ogrenci")) | {branch: .
 ### 1. Başarılı Branch'leri Saklama
 ```bash
 # Başarılı öğrenci branch'lerini tag'leyerek saklayın
-for branch in $(git branch -r | grep ogrenci | sed 's/origin\///'); do
+for branch in $(git branch -r | grep "\-cicd" | sed 's/origin\///'); do
     git checkout $branch
     git tag "odev-2024-$branch"
     git push origin "odev-2024-$branch"
@@ -132,7 +132,7 @@ done
 ### 2. Branch'leri Temizleme
 ```bash
 # Ödev bittikten sonra branch'leri silebilirsiniz
-git branch -r | grep ogrenci | sed 's/origin\///' | while read branch; do
+git branch -r | grep öğrenci-ismi | sed 's/origin\///' | while read branch; do
     git push origin --delete $branch
 done
 
@@ -143,7 +143,7 @@ done
 ### 3. PR'ları Kapatma
 ```bash
 # GitHub CLI ile:
-gh pr list --state open | grep ogrenci | awk '{print $1}' | while read pr; do
+gh pr list --state open | grep "\-cicd" | awk '{print $1}' | while read pr; do
     gh pr close $pr --comment "Ödev değerlendirmesi tamamlandı. Teşekkürler!"
 done
 ```
@@ -158,7 +158,7 @@ done
 total=0
 success=0
 
-for branch in $(git branch -r | grep ogrenci | sed 's/origin\///'); do
+for branch in $(git branch -r | grep "\-cicd" | sed 's/origin\///'); do
     total=$((total + 1))
     
     # Son workflow run'ının durumunu kontrol et
@@ -188,7 +188,7 @@ echo "=================="
 missing_readme=0
 missing_requirements=0
 
-for branch in $(git branch -r | grep ogrenci | sed 's/origin\///'); do
+for branch in $(git branch -r | grep "\-cicd" | sed 's/origin\///'); do
     git checkout $branch 2>/dev/null
     
     [ ! -f "README.md" ] && missing_readme=$((missing_readme + 1))
@@ -222,8 +222,8 @@ git checkout main
 ```bash
 # Main'den yeni branch oluştur
 git checkout main
-git checkout -b ogrenci-[NUMARA]-cicd-backup
-git push origin ogrenci-[NUMARA]-cicd-backup
+git checkout -b öğrenci-ismi-[NUMARA]-cicd-backup
+git push origin öğrenci-ismi-[NUMARA]-cicd-backup
 
 # Öğrenciye yeni branch'i kullanmasını söyleyin
 ```
@@ -238,7 +238,7 @@ git push origin ogrenci-[NUMARA]-cicd-backup
 ### Toplu Sorun Çözme
 ```bash
 # Tüm öğrenci branch'lerinde dosya güncelleme
-for branch in $(git branch -r | grep ogrenci | sed 's/origin\///'); do
+for branch in $(git branch -r | grep "\-cicd" | sed 's/origin\///'); do
     git checkout $branch
     # Gerekli değişiklikleri yapın
     git add .

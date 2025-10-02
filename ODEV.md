@@ -26,12 +26,13 @@ Bu ödevde **CI/CD (Continuous Integration/Continuous Deployment)** süreçlerin
 git clone https://github.com/YaseminOran/veriyonetimiveversiyonlama.git
 cd veriyonetimiveversiyonlama/ornek_6_1
 
-# Kendi branch'inizi oluşturun (öğrenci numaranızı kullanın)
-git checkout -b ogrenci-[NUMARA]-cicd
-# Örnek: git checkout -b ogrenci-12345-cicd
+# Kendi branch'inizi oluşturun (adınızı kullanın)
+git checkout -b [ADINIZ]-cicd
+# Örnek: git checkout -b mehmet-ali-cicd
+# Örnek: git checkout -b ayse-yilmaz-cicd
 
 # Branch'inizi remote'a push edin
-git push -u origin ogrenci-[NUMARA]-cicd
+git push -u origin [ADINIZ]-cicd
 ```
 
 ### 1.2 README.md Oluşturma
@@ -42,8 +43,8 @@ git push -u origin ogrenci-[NUMARA]-cicd
 
 ## 👤 Öğrenci Bilgileri
 - **Ad Soyad:** [Adınız Soyadınız]
-- **Öğrenci No:** [Numaranız]
 - **Tarih:** [Bugünün tarihi]
+- **Branch:** [ADINIZ]-cicd
 
 ## 📖 Proje Açıklaması
 [Projenin ne yaptığını kısaca açıklayın]
@@ -114,7 +115,7 @@ jupyter>=1.0.0
 # Değişikliklerinizi commit edin
 git add .
 git commit -m "feat: Add README and requirements files"
-git push origin ogrenci-[NUMARA]-cicd
+git push origin [ADINIZ]-cicd
 
 # GitHub'da ana repo'ya Pull Request oluşturun (main branch'e)
 # ⚠️ DİKKAT: PR'ı merge etmeyin, sadece değerlendirme için!
@@ -158,7 +159,7 @@ README.md dosyanızın **📊 Sonuçlar** bölümüne ekleyin:
 ### 4.1 Docker Build
 ```bash
 # Docker image build edin
-docker build -t iris-classifier-[NUMARA] .
+docker build -t iris-classifier-[ADINIZ] .
 
 # Image'ın başarıyla oluştuğunu kontrol edin
 docker images | grep iris-classifier
@@ -167,7 +168,7 @@ docker images | grep iris-classifier
 ### 4.2 Docker Run
 ```bash
 # Container'ı çalıştırın
-docker run -d --name iris-app-[NUMARA] -p 5000:5000 iris-classifier-[NUMARA]
+docker run -d --name iris-app-[ADINIZ] -p 5000:5000 iris-classifier-[ADINIZ]
 
 # Container'ın çalıştığını kontrol edin
 docker ps
@@ -229,7 +230,7 @@ README.md dosyanızı tamamlayın ve aşağıdaki konuları ekleyin:
 # Son değişikliklerinizi commit edin
 git add .
 git commit -m "docs: Complete CI/CD assignment documentation"
-git push origin ogrenci-[NUMARA]-cicd
+git push origin [ADINIZ]-cicd
 
 # Pull Request'inizi güncelleyin
 # README.md dosyanızın son halini kontrol edin
