@@ -15,9 +15,9 @@ git checkout mehmet-ali-cicd
 ```
 
 ### 2. Dosya Varlık Kontrolü
-- [ ] `README.md` - Eksiksiz doldurulmuş
-- [ ] `config/requirements-dev.txt` - Oluşturulmuş
-- [ ] Öğrenci bilgileri README'de mevcut
+- [ ] `README_[öğrenci-adı].md` - Eksiksiz doldurulmuş
+- [ ] Mevcut dosyalar analiz edilmiş
+- [ ] Öğrenci bilgileri kişisel README'de mevcut
 
 ### 3. GitHub Actions Kontrolü
 ```

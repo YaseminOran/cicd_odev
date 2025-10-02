@@ -35,8 +35,8 @@ git checkout -b [ADINIZ]-cicd
 git push -u origin [ADINIZ]-cicd
 ```
 
-### 1.2 README.md Oluşturma
-**`README.md`** dosyası oluşturun ve aşağıdaki bölümleri ekleyin:
+### 1.2 Kişisel README Oluşturma
+**`README_[ADINIZ].md`** dosyası oluşturun (örnek: `README_mehmet-ali.md`) ve aşağıdaki bölümleri ekleyin:
 
 ```markdown
 # Iris Classification CI/CD Projesi
@@ -72,39 +72,21 @@ git push -u origin [ADINIZ]-cicd
 
 ---
 
-## 🚀 Görev 2: Requirements Dosyaları (20 puan)
+## 🚀 Görev 2: Mevcut Dosyaları İnceleme (20 puan)
 
-### 2.1 Production Requirements
-**`config/requirements.txt`** dosyasını kontrol edin ve eksik varsa düzenleyin:
-```
-flask>=2.3.3
-scikit-learn>=1.3.0
-pandas>=2.0.3
-numpy>=1.24.3
-joblib>=1.3.1
-python-dateutil>=2.8.2
-```
+### 2.1 Requirements Dosyalarını İnceleme
+Mevcut dosyaları kontrol edin ve README'nizde analiz edin:
+- **`config/requirements.txt`** - Production dependencies
+- **`config/requirements-dev.txt`** - Development dependencies
 
-### 2.2 Development Requirements
-**`config/requirements-dev.txt`** dosyası oluşturun:
-```
-# Production dependencies
--r requirements.txt
-
-# Development & Testing
-pytest>=7.4.0
-pytest-cov>=4.1.0
-black>=23.7.0
-flake8>=6.0.0
-mypy>=1.5.0
-
-# API Testing
-requests>=2.31.0
-
-# Development tools
-ipython>=8.14.0
-jupyter>=1.0.0
-```
+### 2.2 Proje Yapısını Anlama
+Aşağıdaki dosyaları inceleyin ve README'nizde kısaca açıklayın:
+- `src/app.py` - Flask API uygulaması
+- `src/iris_model.py` - ML model sınıfı
+- `src/utils.py` - Yardımcı fonksiyonlar
+- `tests/` - Test dosyaları
+- `Dockerfile` - Container tanımı
+- `docker-compose.yml` - Geliştirme ortamı
 
 ---
 
@@ -199,8 +181,8 @@ docker-compose down
 
 ## 🚀 Görev 5: Rapor ve Sunum (10 puan)
 
-### 5.1 README.md Tamamlama
-README.md dosyanızı tamamlayın ve aşağıdaki konuları ekleyin:
+### 5.1 Kişisel README Tamamlama
+README_[ADINIZ].md dosyanızı tamamlayın ve aşağıdaki konuları ekleyin:
 
 ```markdown
 ## 🔍 CI/CD Analizi
@@ -237,13 +219,13 @@ git push origin [ADINIZ]-cicd
 ```
 
 ### Teslim Checklist
-- [ ] README.md dosyası eksiksiz dolduruldu
-- [ ] requirements.txt ve requirements-dev.txt oluşturuldu
+- [ ] README_[ADINIZ].md dosyası eksiksiz dolduruldu
+- [ ] Mevcut proje dosyaları incelendi ve analiz edildi
 - [ ] CI/CD pipeline'ları başarıyla çalıştırıldı
 - [ ] Docker build ve run testleri yapıldı
-- [ ] Sonuçlar README'de belgelendi
+- [ ] Sonuçlar kişisel README'de belgelendi
 - [ ] Pull Request oluşturuldu
-- [ ] Branch adı doğru formatta
+- [ ] Branch adı doğru formatta ([ADINIZ]-cicd)
 
 ---
 
@@ -291,8 +273,8 @@ docker exec -it [CONTAINER_NAME] /bin/bash
 
 | Görev | Puan | Kriterler |
 |-------|------|-----------|
-| Proje Hazırlığı | 15 | Branch oluşturma, README.md kalitesi |
-| Requirements | 20 | Dosya oluşturma, içerik doğruluğu |
+| Proje Hazırlığı | 15 | Branch oluşturma, kişisel README kalitesi |
+| Dosya İnceleme | 20 | Proje analizi, mevcut dosyaları anlama |
 | CI/CD Pipeline | 35 | Workflow'lar çalışması, sonuç dokumentasyonu |
 | Docker | 20 | Build/run başarısı, test sonuçları |
 | Rapor | 10 | Analiz kalitesi, öğrenme çıktıları |
