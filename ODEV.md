@@ -262,34 +262,10 @@ docker exec -it [CONTAINER_NAME] /bin/bash
 - Dosya path'lerini kontrol edin
 - Permissions hatalarını kontrol edin
 
-### İletişim
-- Soru sorma zamanları: [Belirtilen saatler]
-- Email: [İletişim bilgisi]
-- Discord/Slack: [Varsa kanal bilgisi]
 
----
 
-## 🏆 Değerlendirme Kriterleri
 
-| Görev | Puan | Kriterler |
-|-------|------|-----------|
-| Proje Hazırlığı | 15 | Branch oluşturma, kişisel README kalitesi |
-| Dosya İnceleme | 20 | Proje analizi, mevcut dosyaları anlama |
-| CI/CD Pipeline | 35 | Workflow'lar çalışması, sonuç dokumentasyonu |
-| Docker | 20 | Build/run başarısı, test sonuçları |
-| Rapor | 10 | Analiz kalitesi, öğrenme çıktıları |
-
-**Toplam: 100 puan**
-
-### Bonus Puanlar (+10)
-- [ ] Monitoring/Grafana profile'ını çalıştırma
-- [ ] Production environment'ı test etme  
-- [ ] Ek test case'leri yazma
-- [ ] Security scan sonuçlarını analiz etme
-
----
-
-**📅 Teslim Tarihi:** [Tarihi belirtin]
+**📅 Teslim Tarihi:** 8 Ekim Çarşamba 22:00
 **📍 Teslim Yeri:** GitHub Pull Request
 
 **🎯 Başarılar! CI/CD dünyasına hoş geldiniz!** 🚀
