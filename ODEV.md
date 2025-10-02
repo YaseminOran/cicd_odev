@@ -23,8 +23,8 @@ Bu ödevde **CI/CD (Continuous Integration/Continuous Deployment)** süreçlerin
 ### 1.1 Repo Clone ve Branch Oluşturma
 ```bash
 # Öğretmeninizin ana repo'sunu clone edin
-git clone https://github.com/YaseminOran/veriyonetimiveversiyonlama.git
-cd veriyonetimiveversiyonlama/ornek_6_1
+git clone https://github.com/YaseminOran/ci_cd_surecleri_odev.git
+cd ci_cd_surecleri_odev
 
 # Kendi branch'inizi oluşturun (adınızı kullanın)
 git checkout -b [ADINIZ]-cicd
