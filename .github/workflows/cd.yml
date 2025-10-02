@@ -1,0 +1,562 @@
+name: 🚀 Sürekli Dağıtım (CD) - Iris
+
+# Bu workflow ne zaman çalışacak?
+on:
+  # Main branch'e başarılı merge sonrası
+  push:
+    branches: [ main ]
+  
+  # CI workflow'u başarılı olduktan sonra
+  workflow_run:
+    workflows: ["🧪 Sürekli Entegrasyon (CI) - Iris"]
+    branches: [ main ]
+    types: [ completed ]
+  
+  # Manuel deployment
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Deployment Environment'
+        required: true
+        default: 'staging'
+        type: choice
+        options:
+        - staging
+        - production
+      version:
+        description: 'Version Tag'
+        required: false
+        default: 'latest'
+
+# Environment variables
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: iris-classifier
+  PYTHON_VERSION: '3.11'
+
+jobs:
+  # 0️⃣ Ön Kontroller
+  pre-deployment-checks:
+    name: 🔍 Deployment Kontrolleri
+    runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' || github.event_name == 'workflow_dispatch' || github.event_name == 'push'
+    
+    outputs:
+      should_deploy: ${{ steps.check.outputs.should_deploy }}
+      deployment_env: ${{ steps.check.outputs.deployment_env }}
+      version_tag: ${{ steps.check.outputs.version_tag }}
+    
+    steps:
+    - name: 📥 Kodu İndir
+      uses: actions/checkout@v4
+    
+    - name: 🔍 Deployment Koşullarını Kontrol Et
+      id: check
+      run: |
+        echo "🔍 Deployment kontrolleri yapılıyor..."
+        
+        # Manuel deployment ise
+        if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+          echo "deployment_env=${{ inputs.environment }}" >> $GITHUB_OUTPUT
+          echo "version_tag=${{ inputs.version || 'latest' }}" >> $GITHUB_OUTPUT
+          echo "should_deploy=true" >> $GITHUB_OUTPUT
+          echo "✅ Manuel deployment onaylandı: ${{ inputs.environment }}"
+        else
+          echo "deployment_env=staging" >> $GITHUB_OUTPUT
+          echo "version_tag=latest" >> $GITHUB_OUTPUT
+          echo "should_deploy=true" >> $GITHUB_OUTPUT
+          echo "✅ Otomatik deployment onaylandı: staging"
+        fi
+
+  # 1️⃣ Docker Image Build ve Push
+  build-and-push:
+    name: 🏗️ Build & Push
+    runs-on: ubuntu-latest
+    needs: pre-deployment-checks
+    if: needs.pre-deployment-checks.outputs.should_deploy == 'true'
+    
+    outputs:
+      image_tag: ${{ steps.meta.outputs.tags }}
+      image_digest: ${{ steps.build.outputs.digest }}
+    
+    steps:
+    - name: 📥 Kodu İndir
+      uses: actions/checkout@v4
+    
+    - name: 🔧 Docker Buildx Kur
+      uses: docker/setup-buildx-action@v3
+    
+    - name: 🔑 Container Registry'ye Login
+      uses: docker/login-action@v3
+      with:
+        registry: ${{ env.REGISTRY }}
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+    
+    - name: 🏷️ Metadata Hazırla
+      id: meta
+      uses: docker/metadata-action@v5
+      with:
+        images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+        tags: |
+          type=ref,event=branch
+          type=ref,event=pr
+          type=sha,prefix=sha-
+          type=raw,value=latest,enable={{is_default_branch}}
+          type=raw,value=${{ needs.pre-deployment-checks.outputs.version_tag }}
+    
+    - name: 🏗️ Docker Image Build ve Push
+      id: build
+      uses: docker/build-push-action@v5
+      with:
+        context: .
+        platforms: linux/amd64,linux/arm64
+        push: true
+        tags: ${{ steps.meta.outputs.tags }}
+        labels: ${{ steps.meta.outputs.labels }}
+        cache-from: type=gha
+        cache-to: type=gha,mode=max
+    
+    - name: 📝 Build Bilgileri
+      run: |
+        echo "✅ Docker image başarıyla build edildi!"
+        echo "🏷️ Tags: ${{ steps.meta.outputs.tags }}"
+        echo "🔍 Digest: ${{ steps.build.outputs.digest }}"
+
+  # 2️⃣ Staging Deployment
+  deploy-staging:
+    name: 🚀 Staging Deploy
+    runs-on: ubuntu-latest
+    needs: [pre-deployment-checks, build-and-push]
+    if: needs.pre-deployment-checks.outputs.deployment_env == 'staging' || needs.pre-deployment-checks.outputs.deployment_env == 'production'
+    
+    environment:
+      name: staging
+      url: https://iris-staging.example.com
+    
+    steps:
+    - name: 📥 Kodu İndir
+      uses: actions/checkout@v4
+    
+    - name: 🚀 Staging'e Deploy
+      run: |
+        echo "🚀 Staging ortamına deployment başlıyor..."
+        echo "🏷️ Image: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest"
+        
+        # Gerçek deployment komutları burada olacak
+        # Örnek: kubectl, docker-compose, terraform, vs.
+        
+        # Simüle edilen deployment
+        echo "📦 Iris Classifier container'ı çalıştırıyor..."
+        docker run -d --name staging-iris-app \
+          -p 5000:5000 \
+          -e ENVIRONMENT=staging \
+          -e FLASK_ENV=production \
+          ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest || true
+        
+        sleep 15
+        echo "✅ Staging deployment tamamlandı!"
+    
+    - name: 🔍 Staging Health Check
+      run: |
+        echo "🔍 Staging health check yapılıyor..."
+        
+        # Health check endpoint'ini kontrol et
+        curl -f http://localhost:5000/health || {
+          echo "❌ Health check başarısız!"
+          docker logs staging-iris-app
+          exit 1
+        }
+        
+        echo "✅ Staging health check başarılı!"
+    
+    - name: 🧪 Staging Smoke Tests
+      run: |
+        echo "🧪 Staging smoke tests çalışıyor..."
+        
+        # Basit smoke testleri
+        python -c "
+        import requests
+        import json
+        
+        base_url = 'http://localhost:5000'
+        
+        print('🔍 Test 1: Health check')
+        response = requests.get(f'{base_url}/health')
+        assert response.status_code == 200
+        health_data = response.json()
+        assert health_data['status'] == 'healthy'
+        print('✅ Health check OK')
+        
+        print('🔍 Test 2: Model info')
+        response = requests.get(f'{base_url}/model/info')
+        assert response.status_code == 200
+        model_data = response.json()
+        assert model_data['model_info']['model_type'] == 'RandomForestClassifier'
+        print('✅ Model info OK')
+        
+        print('🔍 Test 3: Setosa prediction')
+        test_data = {
+            'sepal_length': 5.1,
+            'sepal_width': 3.5,
+            'petal_length': 1.4,
+            'petal_width': 0.2
+        }
+        response = requests.post(f'{base_url}/predict', json=test_data)
+        assert response.status_code == 200
+        pred_data = response.json()
+        assert pred_data['prediction']['class'] == 'setosa'
+        print(f'✅ Setosa prediction OK: {pred_data[\"prediction\"][\"confidence\"]:.4f}')
+        
+        print('🔍 Test 4: Versicolor prediction')
+        test_data = {
+            'sepal_length': 7.0,
+            'sepal_width': 3.2,
+            'petal_length': 4.7,
+            'petal_width': 1.4
+        }
+        response = requests.post(f'{base_url}/predict', json=test_data)
+        assert response.status_code == 200
+        pred_data = response.json()
+        assert pred_data['prediction']['class'] == 'versicolor'
+        print(f'✅ Versicolor prediction OK: {pred_data[\"prediction\"][\"confidence\"]:.4f}')
+        
+        print('🔍 Test 5: Batch prediction')
+        batch_data = [
+            {'sepal_length': 5.1, 'sepal_width': 3.5, 'petal_length': 1.4, 'petal_width': 0.2},
+            {'sepal_length': 7.0, 'sepal_width': 3.2, 'petal_length': 4.7, 'petal_width': 1.4}
+        ]
+        response = requests.post(f'{base_url}/predict/batch', json=batch_data)
+        assert response.status_code == 200
+        batch_result = response.json()
+        assert batch_result['batch_size'] == 2
+        print('✅ Batch prediction OK')
+        
+        print('🎉 Tüm smoke testler başarılı!')
+        "
+
+  # 3️⃣ Integration Tests
+  integration-tests:
+    name: 🔗 Integration Tests
+    runs-on: ubuntu-latest
+    needs: deploy-staging
+    
+    steps:
+    - name: 📥 Kodu İndir
+      uses: actions/checkout@v4
+    
+    - name: 🐍 Python Kur
+      uses: actions/setup-python@v4
+      with:
+        python-version: ${{ env.PYTHON_VERSION }}
+    
+    - name: 📦 Test Bağımlılıklarını Yükle
+      run: |
+        pip install requests pytest numpy
+    
+    - name: 🔗 End-to-End API Tests
+      run: |
+        echo "🔗 Integration testleri çalışıyor..."
+        
+        # Kapsamlı integration testleri
+        python -c "
+        import requests
+        import time
+        import json
+        import numpy as np
+        
+        base_url = 'http://localhost:5000'
+        
+        def test_api_workflow():
+            print('🧪 Complete API workflow test...')
+            
+            # Test senaryoları - tüm Iris türleri
+            scenarios = [
+                {
+                    'name': 'setosa_typical',
+                    'data': {'sepal_length': 5.1, 'sepal_width': 3.5, 'petal_length': 1.4, 'petal_width': 0.2},
+                    'expected_class': 'setosa'
+                },
+                {
+                    'name': 'versicolor_typical', 
+                    'data': {'sepal_length': 7.0, 'sepal_width': 3.2, 'petal_length': 4.7, 'petal_width': 1.4},
+                    'expected_class': 'versicolor'
+                },
+                {
+                    'name': 'virginica_typical',
+                    'data': {'sepal_length': 6.3, 'sepal_width': 3.3, 'petal_length': 6.0, 'petal_width': 2.5},
+                    'expected_class': 'virginica'
+                }
+            ]
+            
+            for i, scenario in enumerate(scenarios, 1):
+                print(f'  Test {i}: {scenario[\"name\"]}')
+                
+                response = requests.post(f'{base_url}/predict', json=scenario['data'])
+                assert response.status_code == 200
+                
+                data = response.json()
+                assert data['status'] == 'success'
+                assert data['prediction']['class'] == scenario['expected_class']
+                assert data['prediction']['confidence'] > 0.5
+                print(f'    ✅ Predicted: {data[\"prediction\"][\"class\"]} (confidence: {data[\"prediction\"][\"confidence\"]:.4f})')
+            
+            print('✅ API workflow testleri başarılı!')
+        
+        def test_performance():
+            print('⚡ Performance testleri...')
+            
+            # Response time test
+            times = []
+            for i in range(20):
+                start = time.time()
+                response = requests.get(f'{base_url}/health')
+                end = time.time()
+                times.append(end - start)
+                assert response.status_code == 200
+            
+            avg_time = sum(times) / len(times)
+            max_time = max(times)
+            print(f'    Health check - Avg: {avg_time:.3f}s, Max: {max_time:.3f}s')
+            assert avg_time < 0.2  # 200ms average limit
+            assert max_time < 0.5  # 500ms max limit
+            
+            # Prediction performance test
+            test_data = {'sepal_length': 5.1, 'sepal_width': 3.5, 'petal_length': 1.4, 'petal_width': 0.2}
+            pred_times = []
+            
+            for i in range(10):
+                start = time.time()
+                response = requests.post(f'{base_url}/predict', json=test_data)
+                end = time.time()
+                pred_times.append(end - start)
+                assert response.status_code == 200
+            
+            avg_pred_time = sum(pred_times) / len(pred_times)
+            print(f'    Prediction - Avg: {avg_pred_time:.3f}s')
+            assert avg_pred_time < 0.3  # 300ms prediction limit
+            
+            print('✅ Performance testleri başarılı!')
+        
+        def test_error_handling():
+            print('🚫 Error handling testleri...')
+            
+            # Invalid input test
+            invalid_data = {'sepal_length': 'invalid', 'sepal_width': 3.5, 'petal_length': 1.4, 'petal_width': 0.2}
+            response = requests.post(f'{base_url}/predict', json=invalid_data)
+            assert response.status_code == 400
+            error_data = response.json()
+            assert error_data['status'] == 'error'
+            print('    ✅ Invalid input handling OK')
+            
+            # Out of range test
+            oor_data = {'sepal_length': 15.0, 'sepal_width': 3.5, 'petal_length': 1.4, 'petal_width': 0.2}
+            response = requests.post(f'{base_url}/predict', json=oor_data)
+            assert response.status_code == 400
+            print('    ✅ Out of range handling OK')
+            
+            # Missing field test
+            missing_data = {'sepal_length': 5.1, 'sepal_width': 3.5}
+            response = requests.post(f'{base_url}/predict', json=missing_data)
+            assert response.status_code == 400
+            print('    ✅ Missing field handling OK')
+            
+            print('✅ Error handling testleri başarılı!')
+        
+        test_api_workflow()
+        test_performance()
+        test_error_handling()
+        print('🎉 Tüm integration testler başarılı!')
+        "
+
+  # 4️⃣ Production Approval
+  production-approval:
+    name: 🔐 Production Onay
+    runs-on: ubuntu-latest
+    needs: [integration-tests, pre-deployment-checks]
+    if: needs.pre-deployment-checks.outputs.deployment_env == 'production' || (github.ref == 'refs/heads/main' && needs.integration-tests.result == 'success')
+    
+    environment:
+      name: production-approval
+    
+    steps:
+    - name: 🔐 Production Onayı Bekleniyor
+      run: |
+        echo "🔐 Production deployment için manuel onay bekleniyor..."
+        echo "✅ Staging testleri başarılı"
+        echo "✅ Integration testleri başarılı"
+        echo "✅ Model doğrulaması başarılı"
+        echo "🤖 Iris Classifier Production'a deploy etmeye hazır!"
+        echo ""
+        echo "📊 Model Info:"
+        echo "  - Model: RandomForestClassifier"
+        echo "  - Dataset: Iris flower classification"
+        echo "  - Classes: setosa, versicolor, virginica"
+        echo "  - Features: 4 (sepal/petal length/width)"
+
+  # 5️⃣ Production Deployment
+  deploy-production:
+    name: 🌍 Production Deploy
+    runs-on: ubuntu-latest
+    needs: [production-approval, build-and-push]
+    if: success()
+    
+    environment:
+      name: production
+      url: https://iris-api.example.com
+    
+    steps:
+    - name: 📥 Kodu İndir
+      uses: actions/checkout@v4
+    
+    - name: 🌍 Production'a Deploy
+      run: |
+        echo "🌍 Production deployment başlıyor..."
+        echo "🏷️ Image: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest"
+        
+        # Blue-Green deployment simülasyonu
+        echo "💙 Blue-Green deployment stratejisi kullanılıyor..."
+        
+        # Yeni version'ı green slot'a deploy et
+        echo "🟢 Green slot'a yeni version deploy ediliyor..."
+        docker run -d --name production-iris-green \
+          -p 5001:5000 \
+          -e ENVIRONMENT=production \
+          -e FLASK_ENV=production \
+          ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest || true
+        
+        sleep 20
+        
+        # Green slot health check
+        echo "🔍 Green slot health check..."
+        curl -f http://localhost:5001/health || {
+          echo "❌ Green slot başarısız!"
+          docker logs production-iris-green
+          exit 1
+        }
+        
+        # Model validation on production
+        echo "🤖 Production model validation..."
+        python -c "
+        import requests
+        
+        # Model info check
+        response = requests.get('http://localhost:5001/model/info')
+        assert response.status_code == 200
+        model_info = response.json()
+        
+        print(f'Model Type: {model_info[\"model_info\"][\"model_type\"]}')
+        print(f'Model Version: {model_info[\"model_info\"][\"version\"]}')
+        print(f'Model Accuracy: {model_info[\"model_info\"][\"accuracy\"]:.4f}')
+        
+        # Quick prediction test
+        test_data = {'sepal_length': 5.1, 'sepal_width': 3.5, 'petal_length': 1.4, 'petal_width': 0.2}
+        response = requests.post('http://localhost:5001/predict', json=test_data)
+        assert response.status_code == 200
+        pred_result = response.json()
+        
+        print(f'Test Prediction: {pred_result[\"prediction\"][\"class\"]} (confidence: {pred_result[\"prediction\"][\"confidence\"]:.4f})')
+        assert pred_result['prediction']['class'] == 'setosa'
+        
+        print('✅ Production model validation başarılı!')
+        "
+        
+        # Traffic switch (simüle edilmiş)
+        echo "🔄 Traffic green slot'a yönlendiriliyor..."
+        echo "✅ Production deployment tamamlandı!"
+    
+    - name: 🔍 Production Verification
+      run: |
+        echo "🔍 Production verification..."
+        
+        # Production endpoint'lerini test et
+        python -c "
+        import requests
+        
+        # Production health check
+        response = requests.get('http://localhost:5001/health')
+        assert response.status_code == 200
+        
+        data = response.json()
+        assert data['status'] == 'healthy'
+        assert data['checks']['model_healthy'] == True
+        
+        print(f'Production Health: {data[\"status\"]}')
+        print(f'Model Loaded: {data[\"checks\"][\"model_loaded\"]}')
+        print(f'Model Healthy: {data[\"checks\"][\"model_healthy\"]}')
+        
+        # Production metrics check
+        response = requests.get('http://localhost:5001/metrics')
+        assert response.status_code == 200
+        metrics = response.json()
+        
+        print(f'API Metrics Available: {\"api_metrics\" in metrics}')
+        print(f'Model Metrics Available: {\"model_metrics\" in metrics}')
+        
+        print('✅ Production verification başarılı!')
+        "
+
+  # 6️⃣ Post-Deployment
+  post-deployment:
+    name: 📊 Deployment Sonrası
+    runs-on: ubuntu-latest
+    needs: deploy-production
+    if: always()
+    
+    steps:
+    - name: 📊 Deployment Raporu
+      run: |
+        echo "📊 Deployment raporu oluşturuluyor..."
+        
+        if [[ "${{ needs.deploy-production.result }}" == "success" ]]; then
+          echo "✅ Production deployment başarılı!"
+          echo "🌍 API URL: https://iris-api.example.com"
+          echo "📈 Monitoring: https://monitoring.example.com"
+          echo "🤖 Model: Iris Flower Classifier"
+          echo "📋 Endpoints:"
+          echo "  - GET  /health - Health check"
+          echo "  - POST /predict - Single prediction"
+          echo "  - POST /predict/batch - Batch prediction"
+          echo "  - GET  /model/info - Model information"
+          echo "  - GET  /metrics - API metrics"
+          echo "  - GET  /samples - Sample data"
+          
+          # Slack bildirimi (simüle edilmiş)
+          echo "📢 Slack'e başarı bildirimi gönderiliyor..."
+          # curl -X POST $SLACK_WEBHOOK_URL -d '{\"text\":\"🚀 Iris Classifier Production deployment başarılı!\"}' 
+          
+        else
+          echo "❌ Production deployment başarısız!"
+          echo "🔄 Rollback prosedürü başlatılmalı"
+          echo "🧪 Staging environment aktif kalacak"
+          
+          # Alert gönder (simüle edilmiş)
+          echo "🚨 Alert sistemi bilgilendiriliyor..."
+          # curl -X POST $ALERT_WEBHOOK_URL -d '{\"text\":\"❌ Iris Classifier deployment başarısız!\"}' 
+        fi
+    
+    - name: 🏷️ Release Tag Oluştur
+      if: needs.deploy-production.result == 'success'
+      run: |
+        echo "🏷️ Release tag oluşturuluyor..."
+        
+        # Git tag oluştur
+        TAG_NAME="iris-v$(date +'%Y.%m.%d')-$(echo $GITHUB_SHA | cut -c1-7)"
+        echo "Tag: $TAG_NAME"
+        
+        # Gerçek uygulamada:
+        # git tag $TAG_NAME
+        # git push origin $TAG_NAME
+    
+    - name: 📋 Deployment Özeti
+      run: |
+        echo "📋 Iris Classifier Deployment Özeti"
+        echo "===================================="
+        echo "🏷️ Version: ${{ needs.pre-deployment-checks.outputs.version_tag }}"
+        echo "🌍 Environment: ${{ needs.pre-deployment-checks.outputs.deployment_env }}"
+        echo "📅 Tarih: $(date)"
+        echo "👤 Deployer: ${{ github.actor }}"
+        echo "🔗 Commit: ${{ github.sha }}"
+        echo "📊 Status: ${{ needs.deploy-production.result }}"
+        echo "🤖 Model: RandomForestClassifier"
+        echo "📈 Dataset: Iris flower classification"
