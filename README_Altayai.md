@@ -26,7 +26,23 @@
 
 - Prometheus & Grafana (opsiyonel monitoring)
 
-# Kurulum
+## Kurulum
+# Repoyu klonlayın
+- git clone https://github.com/Altayai/cicd.git
+- cd cicd
+
+# Sanal Ortam Oluşturma
+- python -m venv venv
+- source venv/bin/activate   # Linux / macOS
+- venv\Scripts\activate      # Windows
+
+# Gerekli Python paketlerini yükleyin
+- pip install -r requirements.txt
+
+# Projeyi çalıştırın
+- python src/main.py
+
+
 # Testler
 # Docker
 # CI/CD Analizi
